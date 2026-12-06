@@ -19,6 +19,7 @@ abgelehnt werden).
 **Blocker / Offene Fragen:** Keine.
 
 **Stolperfallen:**
+- CI: Die Compose-Prüfung läuft mit `--env-file .env.example`, weil es keine `.env` im Repo gibt. Neue Pflichtvariablen müssen deshalb in `.env.example` stehen.
 - RustDesk-Key sichert standardmäßig nur die Verschlüsselung, nicht den
   Zugriff — `-k`-Erzwingung vor Produktivbetrieb aktiv testen (bekannte
   GitHub-Issues mit unzuverlässigem Verhalten).
