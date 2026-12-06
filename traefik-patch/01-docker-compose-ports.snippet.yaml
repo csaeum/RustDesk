@@ -1,0 +1,25 @@
+# In der Traefik-docker-compose.yaml des Ziel-Servers beim traefik-Service
+# unter "ports:" NACH den bestehenden 80/443-Einträgen ergänzen:
+
+      # RustDesk (hbbs/hbbr laufen als eigene Container im selben
+      # traefik_proxy_network, siehe ../docker-compose.yaml)
+      - mode: host
+        published: 21115
+        target: 21115
+      - mode: host
+        published: 21116
+        target: 21116
+        protocol: tcp
+      - mode: host
+        published: 21116
+        target: 21116
+        protocol: udp
+      - mode: host
+        published: 21117
+        target: 21117
+      - mode: host
+        published: 21118
+        target: 21118
+      - mode: host
+        published: 21119
+        target: 21119

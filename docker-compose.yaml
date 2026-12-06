@@ -1,0 +1,91 @@
+# docker-compose.yaml - RustDesk - START
+services:
+  hbbs:
+    image: rustdesk/rustdesk-server:1.1.15
+    container_name: ${COMPOSE_PROJECT_NAME}-hbbs
+    command: hbbs -r ${RUSTDESK_DOMAIN} -k _
+    environment:
+      - TZ=${TIMEZONE}
+    volumes:
+      # Bind-Mount (kein Docker-Volume) – Key liegt direkt sichtbar unter
+      # ./data/id_ed25519(.pub) neben dieser docker-compose.yaml, nicht
+      # versteckt unter /var/lib/docker/volumes/.
+      - ./data:/root
+    networks:
+      - traefik_proxy_network
+    restart: unless-stopped
+    depends_on:
+      - hbbr
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${PROXY_NETWORK}
+
+      # ========================================
+      # TCP 21115 – hbbs ID-Server
+      # ========================================
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21115.rule=HostSNI(`*`)
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21115.entrypoints=rustdesk-21115
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21115.service=${COMPOSE_PROJECT_NAME}-21115
+      - traefik.tcp.services.${COMPOSE_PROJECT_NAME}-21115.loadbalancer.server.port=21115
+
+      # ========================================
+      # TCP 21116 – hbbs
+      # ========================================
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21116-tcp.rule=HostSNI(`*`)
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21116-tcp.entrypoints=rustdesk-21116-tcp
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21116-tcp.service=${COMPOSE_PROJECT_NAME}-21116-tcp
+      - traefik.tcp.services.${COMPOSE_PROJECT_NAME}-21116-tcp.loadbalancer.server.port=21116
+
+      # ========================================
+      # UDP 21116 – hbbs NAT-Hole-Punching
+      # ========================================
+      - traefik.udp.routers.${COMPOSE_PROJECT_NAME}-21116-udp.entrypoints=rustdesk-21116-udp
+      - traefik.udp.routers.${COMPOSE_PROJECT_NAME}-21116-udp.service=${COMPOSE_PROJECT_NAME}-21116-udp
+      - traefik.udp.services.${COMPOSE_PROJECT_NAME}-21116-udp.loadbalancer.server.port=21116
+
+      # ========================================
+      # TCP 21118 – hbbs WebSocket (Web-Client)
+      # ========================================
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21118.rule=HostSNI(`*`)
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21118.entrypoints=rustdesk-21118
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21118.service=${COMPOSE_PROJECT_NAME}-21118
+      - traefik.tcp.services.${COMPOSE_PROJECT_NAME}-21118.loadbalancer.server.port=21118
+
+  hbbr:
+    image: rustdesk/rustdesk-server:1.1.15
+    container_name: ${COMPOSE_PROJECT_NAME}-hbbr
+    command: hbbr -k _
+    environment:
+      - TZ=${TIMEZONE}
+    volumes:
+      # Gleicher Bind-Mount wie bei hbbs – beide Prozesse nutzen denselben
+      # Schlüssel aus ./data/id_ed25519(.pub).
+      - ./data:/root
+    networks:
+      - traefik_proxy_network
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${PROXY_NETWORK}
+
+      # ========================================
+      # TCP 21117 – hbbr Relay
+      # ========================================
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21117.rule=HostSNI(`*`)
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21117.entrypoints=rustdesk-21117
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21117.service=${COMPOSE_PROJECT_NAME}-21117
+      - traefik.tcp.services.${COMPOSE_PROJECT_NAME}-21117.loadbalancer.server.port=21117
+
+      # ========================================
+      # TCP 21119 – hbbr Relay WebSocket
+      # ========================================
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21119.rule=HostSNI(`*`)
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21119.entrypoints=rustdesk-21119
+      - traefik.tcp.routers.${COMPOSE_PROJECT_NAME}-21119.service=${COMPOSE_PROJECT_NAME}-21119
+      - traefik.tcp.services.${COMPOSE_PROJECT_NAME}-21119.loadbalancer.server.port=21119
+
+networks:
+  traefik_proxy_network:
+    external: true
+    name: ${PROXY_NETWORK}
+# docker-compose.yaml - RustDesk - ENDE
